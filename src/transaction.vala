@@ -650,7 +650,9 @@ namespace Pamac {
 						// create fake aur db entries
 						foreach (unowned string pkgname_found in pkgnames_found) {
 							unowned AURPackage? aur_pkg_found = pkgnames_table.get (pkgname_found);
-							// populate empty list will global ones
+							// populate empty list will global ones,
+							// a list overridden with an empty one contains an empty value (e.g. "depends = "):
+							// it must not be populated
 							if (global_depends.length != 0 && aur_pkg_found.depends.length == 0) {
 								aur_pkg_found.depends = global_depends.copy (strdup);
 							}
@@ -663,6 +665,10 @@ namespace Pamac {
 							if (global_replaces.length != 0 && aur_pkg_found.replaces.length == 0) {
 								aur_pkg_found.replaces = global_replaces.copy (strdup);
 							}
+							remove_empty_values (aur_pkg_found.depends);
+							remove_empty_values (aur_pkg_found.provides);
+							remove_empty_values (aur_pkg_found.conflicts);
+							remove_empty_values (aur_pkg_found.replaces);
 							// add makedepends in depends
 							foreach (unowned string global_makedepend in global_makedepends) {
 								aur_pkg_found.depends.add (global_makedepend);
@@ -769,6 +775,14 @@ namespace Pamac {
 			if (pkgname in clone_deps_files) {
 				clone_files.add (dep_name);
 				clone_deps_files.add (dep_name);
+			}
+		}
+
+		static void remove_empty_values (GenericArray<string> values) {
+			for (int i = values.length - 1; i >= 0; i--) {
+				if (values[i] == "") {
+					values.remove_index (i);
+				}
 			}
 		}
 
