@@ -53,6 +53,44 @@ namespace Pamac {
 		run_async_test ((cb) => refresh_and_install.begin (cb), (res) => refresh_and_install.end (res));
 	}
 
+	// a HTML page received instead of the AUR database must not replace it
+	async void refresh_aur () throws Error {
+		string served = Path.build_filename (env.repo_dir, "packages-meta-ext-v1.json.gz");
+		string db_file = Path.build_filename (env.db_dir, "sync", "packages-meta-ext-v1.json.gz");
+		string html = "<!doctype html><html></html>";
+		uint8[] valid = {0x1f, 0x8b, 0x08, 0x00, 0x01};
+		uint8[] data;
+		// no previous database: the page is not kept
+		FileUtils.set_contents (served, html);
+		assert (!(yield runner.trans_refresh_aur (client_a, true, false)));
+		assert (sink_a.count ("warning", "Invalid data received from") == 1);
+		assert (!FileUtils.test (db_file, FileTest.EXISTS));
+		// valid database
+		FileUtils.set_data (served, valid);
+		assert (yield runner.trans_refresh_aur (client_a, false, false));
+		FileUtils.get_data (db_file, out data);
+		assert (data.length == valid.length);
+		// unchanged on the server
+		assert (yield runner.trans_refresh_aur (client_a, false, false));
+		// the previous database is restored
+		FileUtils.set_contents (served, html);
+		assert (!(yield runner.trans_refresh_aur (client_a, true, false)));
+		assert (sink_a.count ("warning", "Invalid data received from") == 2);
+		FileUtils.get_data (db_file, out data);
+		assert (data.length == valid.length && data[0] == 0x1f);
+		// an invalid database is downloaded again even if it is newer than the one of the server
+		FileUtils.set_data (served, valid);
+		FileUtils.set_contents (db_file, html);
+		assert (yield runner.trans_refresh_aur (client_a, false, false));
+		FileUtils.get_data (db_file, out data);
+		assert (data.length == valid.length && data[0] == 0x1f);
+		assert (!FileUtils.test (db_file + ".old", FileTest.EXISTS));
+	}
+
+	void test_refresh_aur () {
+		run_async_test ((cb) => refresh_aur.begin (cb), (res) => refresh_aur.end (res));
+	}
+
 	async void set_pkgreason () throws Error {
 		assert (yield runner.set_pkgreason (client_a, "testsmall", Alpm.Package.Reason.DEPEND));
 		var handle = env.get_handle ();
@@ -309,6 +347,7 @@ namespace Pamac {
 		big_package_url = server_url + "/testbig-2.0-1-any.pkg.tar";
 		env.write_pacman_conf (server_url);
 		runner = new AlpmRunner (env.create_alpm_utils (), MainContext.default ());
+		runner.alpm_utils.aur_server = server_url;
 		sink_a = new RecordingSink ("A");
 		sink_b = new RecordingSink ("B");
 		client_a = new AlpmClient (sink_a);
@@ -335,6 +374,7 @@ int main (string[] args) {
 		return 1;
 	}
 	Test.add_func ("/alpm_runner/refresh_and_install", Pamac.test_refresh_and_install);
+	Test.add_func ("/alpm_runner/refresh_aur", Pamac.test_refresh_aur);
 	Test.add_func ("/alpm_runner/set_pkgreason", Pamac.test_set_pkgreason);
 	Test.add_func ("/alpm_runner/transaction_summary", Pamac.test_transaction_summary);
 	Test.add_func ("/alpm_runner/clean_cache", Pamac.test_clean_cache);

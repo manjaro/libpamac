@@ -409,6 +409,11 @@ msgid "Failed to synchronize databases"
 msgstr "მონაცემთა ბაზების სინქრონიზაცია ვერ მოხერხდა"
 
 #: src/alpm_utils.vala
+#, c-format
+msgid "Invalid data received from %s"
+msgstr ""
+
+#: src/alpm_utils.vala
 msgid "Failed to init transaction"
 msgstr "ტრანზაქციის წამოწყება ვერ მოხერხდა"
 

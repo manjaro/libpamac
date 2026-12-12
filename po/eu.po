@@ -415,6 +415,11 @@ msgid "Failed to synchronize databases"
 msgstr "Datu-baseen sinkronizazioak huts egin du"
 
 #: src/alpm_utils.vala
+#, c-format
+msgid "Invalid data received from %s"
+msgstr ""
+
+#: src/alpm_utils.vala
 msgid "Failed to init transaction"
 msgstr "Transakzioa abiatzeak huts egin du"
 

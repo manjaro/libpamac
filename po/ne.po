@@ -406,6 +406,11 @@ msgid "Failed to synchronize databases"
 msgstr "डाटाबेसहरू सिङ्क्रोनाइज गर्न असफल भयो "
 
 #: src/alpm_utils.vala
+#, c-format
+msgid "Invalid data received from %s"
+msgstr ""
+
+#: src/alpm_utils.vala
 msgid "Failed to init transaction"
 msgstr "लेनदेन प्रारम्भ गर्न असफल भयो "
 

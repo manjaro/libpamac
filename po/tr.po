@@ -416,6 +416,11 @@ msgid "Failed to synchronize databases"
 msgstr "Veritabanları eşitlenemedi"
 
 #: src/alpm_utils.vala
+#, c-format
+msgid "Invalid data received from %s"
+msgstr ""
+
+#: src/alpm_utils.vala
 msgid "Failed to init transaction"
 msgstr "İşlem başlatılamadı"
 

@@ -25,6 +25,7 @@ namespace Pamac {
 		internal Config config;
 		public AlpmConfig alpm_config;
 		public File lockfile;
+		public string aur_server;
 		// the following data is protected by mutex
 		Mutex mutex;
 		// cancels the download of updates, set from request_download_updates ()
@@ -38,6 +39,11 @@ namespace Pamac {
 			this.config = config;
 			alpm_config = config.alpm_config;
 			mutex = Mutex ();
+			if (get_os_id () == "manjaro") {
+				aur_server = "https://aur.manjaro.org";
+			} else {
+				aur_server = "https://aur.archlinux.org";
+			}
 			check_old_lock ();
 		}
 
@@ -489,6 +495,11 @@ namespace Pamac {
 			return true;
 		}
 
+		static bool is_gzip_file (string path) {
+			FileStream? stream = FileStream.open (path, "r");
+			return stream != null && stream.getc () == 0x1f && stream.getc () == 0x8b;
+		}
+
 		public bool trans_refresh_aur (bool force_refresh) {
 			// special aur handle
 			alpm_handle = alpm_config.get_handle (false, false, false);
@@ -499,18 +510,35 @@ namespace Pamac {
 			alpm_handle.set_dlcb (cb_download, this);
 			// the AUR database is not signed, do not require a signature or try to download it
 			unowned Alpm.DB db = alpm_handle.register_syncdb ("packages-meta-ext-v1", 0);
-			unowned string server;
-			string? id = get_os_id ();
-			if (id == null || id != "manjaro") {
-				server = "https://aur.archlinux.org";
-			} else {
-				server = "https://aur.manjaro.org";
-			}
-			db.add_server (server);
+			db.add_server (utils.aur_server);
 			db.usage = Alpm.DB.Usage.ALL;
+			// the server can answer with a HTML page, e.g. an anti-bot one, and libalpm
+			// does not check the file: keep the current one to restore it in this case
+			string db_file = Path.build_filename (alpm_handle.dbpath, "sync", "packages-meta-ext-v1.json.gz");
+			string old_db_file = db_file + ".old";
+			// can remain from a cancelled refresh
+			FileUtils.unlink (old_db_file);
+			if (is_gzip_file (db_file)) {
+				// libalpm renames the new file over the current one, so a hard link is enough
+				if (Posix.link (db_file, old_db_file) != 0) {
+					warning ("failed to keep %s: %s", db_file, Posix.strerror (Posix.errno));
+				}
+			} else {
+				// missing or invalid: download it even if it did not change on the server
+				FileUtils.unlink (db_file);
+			}
 			// refresh
 			int force = (force_refresh) ? 1 : 0;
 			bool success = update_dbs (alpm_handle, force);
+			if (success && !is_gzip_file (db_file)) {
+				success = false;
+				if (FileUtils.rename (old_db_file, db_file) != 0) {
+					// no valid file to restore
+					FileUtils.unlink (db_file);
+				}
+				sink.emit_warning (_("Invalid data received from %s").printf (utils.aur_server));
+			}
+			FileUtils.unlink (old_db_file);
 			if (cancellable.is_cancelled ()) {
 				return false;
 			}

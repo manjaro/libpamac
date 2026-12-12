@@ -415,6 +415,11 @@ msgid "Failed to synchronize databases"
 msgstr "Sinhronizacija zbirk podatkov je spodletelo"
 
 #: src/alpm_utils.vala
+#, c-format
+msgid "Invalid data received from %s"
+msgstr ""
+
+#: src/alpm_utils.vala
 msgid "Failed to init transaction"
 msgstr "Ni bilo mogoče začeti prenosa"
 

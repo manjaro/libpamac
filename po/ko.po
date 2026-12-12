@@ -420,6 +420,11 @@ msgid "Failed to synchronize databases"
 msgstr "데이터베이스 동기화 실패함"
 
 #: src/alpm_utils.vala
+#, c-format
+msgid "Invalid data received from %s"
+msgstr ""
+
+#: src/alpm_utils.vala
 msgid "Failed to init transaction"
 msgstr "트랜잭션 초기화 실패함"
 

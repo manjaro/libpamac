@@ -407,6 +407,11 @@ msgid "Failed to synchronize databases"
 msgstr "同步数据库失败"
 
 #: src/alpm_utils.vala
+#, c-format
+msgid "Invalid data received from %s"
+msgstr ""
+
+#: src/alpm_utils.vala
 msgid "Failed to init transaction"
 msgstr "初始化事务失败"
 

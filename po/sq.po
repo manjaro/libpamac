@@ -408,6 +408,11 @@ msgid "Failed to synchronize databases"
 msgstr "Dështoi sinkronizimi i bazave së të dhënave"
 
 #: src/alpm_utils.vala
+#, c-format
+msgid "Invalid data received from %s"
+msgstr ""
+
+#: src/alpm_utils.vala
 msgid "Failed to init transaction"
 msgstr "Dështoi në nisjen e transaksionit"
 
