@@ -35,7 +35,8 @@
 		var database = new Pamac.Database (config);
 		var transaction = new Pamac.Transaction (database);
 		var loop = new MainLoop ();
-		if (database.need_refresh ()) {
+		bool need_refresh = database.need_refresh ();
+		if (need_refresh) {
 			transaction.refresh_dbs_async.begin (() => {
 				loop.quit ();
 			});
@@ -46,11 +47,14 @@
 		if (updates_nb == 0) {
 			return 0;
 		} else {
-			// refresh files dbs
-			transaction.refresh_files_dbs_async.begin (() => {
-				loop.quit ();
-			});
-			loop.run ();
+			// refresh files dbs only with the other dbs: it locks the database
+			// and the updates checkers check again when the lock is removed
+			if (need_refresh) {
+				transaction.refresh_files_dbs_async.begin (() => {
+					loop.quit ();
+				});
+				loop.run ();
+			}
 			// download updates
 			if (config.download_updates) {
 				transaction.download_updates_async.begin (() => {

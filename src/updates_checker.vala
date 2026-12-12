@@ -22,6 +22,8 @@ namespace Pamac {
 		MainLoop loop;
 		Config config;
 		uint check_lock_timeout_id;
+		bool checking;
+		bool check_again;
 		GLib.File _lock;
 		FileMonitor lock_monitor;
 		uint16 _updates_nb;
@@ -59,39 +61,60 @@ namespace Pamac {
 		}
 
 		public void check_updates () {
+			// the main loop runs during a check, so this can be called again before its end:
+			// the running check can already be outdated, do another one after it
+			if (checking) {
+				check_again = true;
+				return;
+			}
+			checking = true;
 			lock_monitor.changed.disconnect (on_lock_changed);
-			config.reload ();
-			if (config.refresh_period != 0) {
-				// get updates
-				string[] cmds = {"pamac-checkupdates", "--details"};
-				message ("check updates");
-				try {
-					var process = new Subprocess.newv (cmds, SubprocessFlags.STDOUT_PIPE);
-					// read the output while the process runs: waiting for its end
-					// first blocks it as soon as the pipe buffer is full
-					process.communicate_utf8_async.begin (null, null, (obj, res) => {
-						reset_updates ();
-						try {
-							string? output;
-							process.communicate_utf8_async.end (res, out output, null);
-							// status 100 means updates are available
-							if (process.get_if_exited () && process.get_exit_status () == 100 && output != null) {
-								foreach (unowned string line in output.split ("\n")) {
-									add_update (line);
-								}
-							}
-						} catch (Error e) {
-							warning (e.message);
-						}
-						loop.quit ();
-					});
-					loop.run ();
-				} catch (Error e) {
-					warning (e.message);
-				}
+			bool checked = false;
+			do {
+				check_again = false;
+				checked = run_check ();
+			} while (check_again);
+			checking = false;
+			lock_monitor.changed.connect (on_lock_changed);
+			if (checked) {
 				updates_available (_updates_nb);
 			}
-			lock_monitor.changed.connect (on_lock_changed);
+		}
+
+		// return false if the checks are disabled
+		bool run_check () {
+			config.reload ();
+			if (config.refresh_period == 0) {
+				return false;
+			}
+			// get updates
+			string[] cmds = {"pamac-checkupdates", "--details"};
+			message ("check updates");
+			try {
+				var process = new Subprocess.newv (cmds, SubprocessFlags.STDOUT_PIPE);
+				// read the output while the process runs: waiting for its end
+				// first blocks it as soon as the pipe buffer is full
+				process.communicate_utf8_async.begin (null, null, (obj, res) => {
+					reset_updates ();
+					try {
+						string? output;
+						process.communicate_utf8_async.end (res, out output, null);
+						// status 100 means updates are available
+						if (process.get_if_exited () && process.get_exit_status () == 100 && output != null) {
+							foreach (unowned string line in output.split ("\n")) {
+								add_update (line);
+							}
+						}
+					} catch (Error e) {
+						warning (e.message);
+					}
+					loop.quit ();
+				});
+				loop.run ();
+			} catch (Error e) {
+				warning (e.message);
+			}
+			return true;
 		}
 
 		void reset_updates () {
