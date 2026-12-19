@@ -550,6 +550,7 @@ internal class AlpmConfig {
 						case "ILoveCandy":
 						case "VerbosePkgLists":
 						case "NoProgressBar":
+						case "PrettyProgressBar":
 							// pacman display options
 							continue;
 						default:
