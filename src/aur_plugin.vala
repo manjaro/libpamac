@@ -20,7 +20,7 @@
 namespace Pamac {
 	// shares the strings repeated between packages (dependencies, licenses, maintainers…),
 	// kept alive by the infos using it
-	internal class AURStringPool {
+	internal class AURStringPool : Object {
 		HashTable<unowned string, string> strings;
 
 		internal AURStringPool () {

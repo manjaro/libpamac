@@ -1040,7 +1040,7 @@ namespace Pamac {
 
 		// search terms are case insensitive regexes, like with pacman -Ss,
 		// a term which is not a valid regex is searched as plain text
-		class SearchTerms {
+		class SearchTerms : Object {
 			public string[] terms = {};
 			public Regex?[] regexes = {};
 
@@ -1420,7 +1420,7 @@ namespace Pamac {
 
 		// a searched string matches a file if it is in its full path: root + file name,
 		// the full path is only built for matching files
-		class FileSearch {
+		class FileSearch : Object {
 			string root;
 			string query;
 			// query parts after a suffix of root, to compare with the start of file names

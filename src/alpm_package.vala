@@ -58,7 +58,7 @@ namespace Pamac {
 
 	// libalpm is not thread safe and loads data lazily: one recursive lock
 	// for all the handles of a Database, also taken by the packages accessors
-	internal class AlpmLock {
+	internal class AlpmLock : Object {
 		RecMutex mutex;
 
 		public AlpmLock () {
@@ -76,7 +76,7 @@ namespace Pamac {
 
 	// owns an alpm handle: packages created from it keep a reference,
 	// so their alpm data stay valid after Database.refresh () replaced the handle
-	internal class AlpmHandleRef {
+	internal class AlpmHandleRef : Object {
 		public Alpm.Handle handle;
 		public AlpmLock alpm_lock;
 

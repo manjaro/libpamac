@@ -252,7 +252,7 @@ class AlpmRepo {
 	}
 }
 
-internal class AlpmConfig {
+internal class AlpmConfig : Object {
 	string conf_path;
 	string? rootdir;
 	public string? dbpath;

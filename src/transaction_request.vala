@@ -21,7 +21,7 @@ namespace Pamac {
 	// arguments of an alpm transaction run,
 	// sent to the daemon as a dictionary (a{sv}):
 	// a missing key keeps its default value and an unknown key is ignored
-	internal class TransactionRequest {
+	internal class TransactionRequest : Object {
 		public bool sysupgrade;
 		public bool enable_downgrade;
 		public bool simple_install;
