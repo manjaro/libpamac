@@ -527,7 +527,7 @@ internal class AlpmConfig : Object {
 				// options without value
 				if (current_section == "options") {
 					switch (key) {
-						case "UseSysLog":
+						case "UseSyslog":
 							usesyslog = 1;
 							continue;
 						case "CheckSpace":
